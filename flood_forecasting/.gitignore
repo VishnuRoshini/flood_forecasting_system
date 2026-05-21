@@ -1,0 +1,33 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environment
+venv/
+.venv/
+env/
+
+# Environment variables
+.env
+.env.*
+
+# Trained model files (large, regenerated on first run)
+models/*.h5
+models/*.pkl
+models/*.json
+
+# Generated dataset (regenerated on first run)
+data/rainfall_india.csv
+
+# User database (keep in production, ignore in git)
+data/users.db
+
+# IDE / OS
+.vscode/
+.idea/
+*.DS_Store
+Thumbs.db
+
+# Logs
+*.log

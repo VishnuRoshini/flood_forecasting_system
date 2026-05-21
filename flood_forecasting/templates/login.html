@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Login — FloodSense AI</title>
+<meta name="description" content="Sign in to FloodSense — AI-powered flood forecasting for India." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%;
+  background: #080c14;
+  font-family: 'Inter', sans-serif;
+  color: #e6edf3;
+}
+
+/* ── Background animated waves ── */
+.bg-canvas {
+  position: fixed; inset: 0; z-index: 0;
+  background: radial-gradient(ellipse at 20% 50%, rgba(0,212,255,0.06) 0%, transparent 55%),
+              radial-gradient(ellipse at 80% 20%, rgba(74,158,255,0.07) 0%, transparent 50%),
+              radial-gradient(ellipse at 60% 80%, rgba(167,139,250,0.05) 0%, transparent 50%),
+              #080c14;
+  overflow: hidden;
+}
+.bg-canvas::after {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(0,212,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,255,0.025) 1px, transparent 1px);
+  background-size: 50px 50px;
+  animation: gridMove 20s linear infinite;
+}
+@keyframes gridMove { from { transform: translateY(0); } to { transform: translateY(50px); } }
+
+/* floating orbs */
+.orb {
+  position: fixed; border-radius: 50%; filter: blur(80px); pointer-events: none; z-index: 0;
+}
+.orb-1 { width: 500px; height: 500px; background: rgba(0,212,255,0.07); top: -100px; left: -100px; animation: float1 12s ease-in-out infinite; }
+.orb-2 { width: 400px; height: 400px; background: rgba(74,158,255,0.08); bottom: -80px; right: -80px; animation: float2 15s ease-in-out infinite; }
+.orb-3 { width: 300px; height: 300px; background: rgba(167,139,250,0.06); top: 50%; left: 50%; animation: float3 18s ease-in-out infinite; }
+@keyframes float1 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(40px,30px)} }
+@keyframes float2 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(-40px,-30px)} }
+@keyframes float3 { 0%,100%{transform:translate(-50%,-50%)} 50%{transform:translate(-45%,-55%)} }
+
+/* ── Layout ── */
+.page {
+  position: relative; z-index: 1;
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+}
+
+.auth-card {
+  background: rgba(17,24,39,0.85);
+  border: 1px solid rgba(0,212,255,0.18);
+  border-radius: 24px;
+  padding: 44px 44px 40px;
+  width: 100%; max-width: 440px;
+  backdrop-filter: blur(20px);
+  box-shadow: 0 25px 60px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.03);
+  animation: cardIn .5s ease;
+}
+@keyframes cardIn { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+
+/* Top glow line */
+.auth-card::before {
+  content: '';
+  display: block; height: 2px;
+  background: linear-gradient(90deg, transparent, #00d4ff 40%, #a78bfa 70%, transparent);
+  border-radius: 2px; margin-bottom: 32px;
+}
+
+.brand {
+  text-align: center; margin-bottom: 32px;
+}
+.brand-icon {
+  width: 56px; height: 56px;
+  background: linear-gradient(135deg, #00d4ff, #0088aa);
+  border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; margin: 0 auto 12px;
+  box-shadow: 0 0 30px rgba(0,212,255,0.4);
+}
+.brand-name {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 28px; font-weight: 700; color: #e6edf3;
+  letter-spacing: 0.5px;
+}
+.brand-tagline {
+  font-size: 12px; color: #8b949e; margin-top: 4px;
+  font-family: 'Inter', sans-serif;
+}
+
+.auth-title {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 22px; font-weight: 700;
+  text-align: center; margin-bottom: 6px;
+}
+.auth-sub {
+  text-align: center; font-size: 13px;
+  color: #8b949e; margin-bottom: 28px;
+}
+
+/* Error / Success alerts */
+.alert {
+  padding: 12px 16px; border-radius: 10px;
+  font-size: 13px; margin-bottom: 20px;
+  display: flex; align-items: center; gap: 10px;
+  animation: slideIn .3s ease;
+}
+@keyframes slideIn { from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:translateY(0)} }
+.alert-error   { background:rgba(255,71,87,0.12); border:1px solid rgba(255,71,87,0.35); color:#ff6b7a; }
+.alert-success { background:rgba(57,211,83,0.10); border:1px solid rgba(57,211,83,0.35); color:#39d353; }
+
+/* Form fields */
+.field { margin-bottom: 16px; }
+.field label {
+  display: block; font-size: 12px; font-weight: 500;
+  color: #8b949e; margin-bottom: 6px; letter-spacing: 0.3px;
+}
+.field input {
+  width: 100%;
+  background: rgba(30,42,60,0.8);
+  border: 1px solid #1f2d3d;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 14px; color: #e6edf3;
+  font-family: 'Inter', sans-serif;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.field input::placeholder { color: #4a5568; }
+.field input:focus {
+  border-color: #00d4ff;
+  background: rgba(0,212,255,0.04);
+  box-shadow: 0 0 0 3px rgba(0,212,255,0.12);
+}
+.field input:hover:not(:focus) { border-color: #2d3f52; }
+
+/* Password wrapper */
+.pass-wrap { position: relative; }
+.pass-wrap input { padding-right: 42px; }
+.pass-toggle {
+  position: absolute; right: 12px; top: 50%;
+  transform: translateY(-50%);
+  background: none; border: none; cursor: pointer;
+  color: #8b949e; font-size: 16px; padding: 4px;
+  transition: color .2s;
+}
+.pass-toggle:hover { color: #00d4ff; }
+
+/* Submit button */
+.btn-submit {
+  width: 100%; padding: 13px;
+  background: linear-gradient(135deg, #00d4ff, #0099cc);
+  color: #000; font-weight: 700; font-size: 15px;
+  border: none; border-radius: 12px; cursor: pointer;
+  font-family: 'Rajdhani', sans-serif; letter-spacing: 0.5px;
+  transition: all .25s; margin-top: 8px;
+  box-shadow: 0 4px 20px rgba(0,212,255,0.25);
+}
+.btn-submit:hover {
+  background: linear-gradient(135deg, #33dcff, #00b8e6);
+  box-shadow: 0 4px 28px rgba(0,212,255,0.45);
+  transform: translateY(-1px);
+}
+.btn-submit:active { transform: translateY(0); }
+
+/* Divider */
+.divider {
+  display: flex; align-items: center; gap: 12px;
+  color: #4a5568; font-size: 12px; margin: 20px 0;
+}
+.divider::before, .divider::after {
+  content: ''; flex: 1; height: 1px; background: #1f2d3d;
+}
+
+/* Auth link */
+.auth-link {
+  text-align: center; font-size: 13px; color: #8b949e;
+}
+.auth-link a {
+  color: #00d4ff; text-decoration: none; font-weight: 600;
+  transition: color .2s;
+}
+.auth-link a:hover { color: #33dcff; }
+
+/* Feature pills */
+.feature-pills {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  justify-content: center; margin-top: 28px;
+}
+.pill {
+  background: rgba(0,212,255,0.06);
+  border: 1px solid rgba(0,212,255,0.15);
+  color: #8b949e; border-radius: 20px;
+  padding: 4px 10px; font-size: 10px;
+}
+</style>
+</head>
+<body>
+
+<div class="bg-canvas"></div>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<div class="page">
+  <div class="auth-card">
+
+    <div class="brand">
+      <div class="brand-icon">🌊</div>
+      <div class="brand-name">FloodSense</div>
+      <div class="brand-tagline">AI Prediction Engine · India</div>
+    </div>
+
+    <div class="auth-title">Welcome Back</div>
+    <div class="auth-sub">Sign in to access your flood forecasting dashboard</div>
+
+    {% if error %}
+    <div class="alert alert-error">
+      <span>⚠️</span> {{ error }}
+    </div>
+    {% endif %}
+
+    <form method="POST" action="/login" autocomplete="on">
+      <div class="field">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email"
+               placeholder="you@example.com"
+               required autocomplete="email" />
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="pass-wrap">
+          <input type="password" id="password" name="password"
+                 placeholder="Enter your password"
+                 required autocomplete="current-password" />
+          <button type="button" class="pass-toggle" onclick="togglePass('password', this)" title="Show/hide password">
+            👁️
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-submit">Sign In →</button>
+    </form>
+
+    <div class="divider">or</div>
+
+    <div class="auth-link">
+      Don't have an account? <a href="/signup">Create one free</a>
+    </div>
+
+    <div class="feature-pills">
+      <span class="pill">🧠 LSTM Neural Net</span>
+      <span class="pill">🌲 Random Forest</span>
+      <span class="pill">📊 13 States</span>
+      <span class="pill">🔮 Forecast 2025–2035</span>
+      <span class="pill">⚠️ Flood Risk Alerts</span>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function togglePass(id, btn) {
+  const inp = document.getElementById(id);
+  if (inp.type === 'password') {
+    inp.type = 'text';
+    btn.textContent = '🙈';
+  } else {
+    inp.type = 'password';
+    btn.textContent = '👁️';
+  }
+}
+</script>
+</body>
+</html>

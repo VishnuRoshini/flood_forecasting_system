@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FloodSense — AI Flood Forecasting India</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════
+     SIDEBAR
+══════════════════════════════════════════════ -->
+<aside class="sidebar">
+
+  <!-- Logo -->
+  <div class="sidebar-logo">
+    <div class="logo-icon">🌊</div>
+    <div class="logo-title">FloodSense</div>
+    <div class="logo-sub">AI Prediction Engine</div>
+  </div>
+
+  <!-- Location -->
+  <div class="sidebar-section">
+    <div class="sidebar-label">Location</div>
+
+    <label style="font-size:11px;color:var(--text-muted);margin-bottom:4px;display:block">State / UT</label>
+    <select id="stateSelect" class="form-select-dark">
+      <option value="">Select State</option>
+      {% for state in states %}
+      <option value="{{ state }}">{{ state }}</option>
+      {% endfor %}
+    </select>
+
+    <label style="font-size:11px;color:var(--text-muted);margin-bottom:4px;display:block">District</label>
+    <select id="districtSelect" class="form-select-dark">
+      <option value="">Select District</option>
+    </select>
+  </div>
+
+  <!-- Forecast Year Slider -->
+  <div class="sidebar-section" style="padding-top:0">
+    <div class="sidebar-label">Future Forecast Year</div>
+    <div class="sidebar-slider-group">
+      <div class="slider-label-row">
+        <span class="slider-label">Target Year</span>
+        <span class="slider-value" id="forecastVal">2030</span>
+      </div>
+      <input type="range" class="fw-slider" id="forecastSlider"
+             min="2025" max="2035" value="2030" step="1" />
+      <div style="display:flex;justify-content:space-between;margin-top:4px">
+        <span style="font-size:10px;color:var(--text-muted)">2025</span>
+        <span style="font-size:10px;color:var(--text-muted)">2035</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="sidebar-section" style="padding-top:0">
+    <button class="btn-predict" onclick="runPrediction()">
+      ⚡ Run Prediction
+    </button>
+    <button class="btn-reset" onclick="runForecast()">
+      📈 Run Forecast
+    </button>
+    <button class="btn-reset" onclick="resetDashboard()">
+      ↺ Reset Dashboard
+    </button>
+  </div>
+
+  <div class="sidebar-bottom">
+    <button class="btn-retrain" onclick="retrainModels()">
+      🔁 Retrain AI Models
+    </button>
+  </div>
+
+</aside>
+
+<!-- ══════════════════════════════════════════════
+     MAIN CONTENT
+══════════════════════════════════════════════ -->
+<div class="main-content">
+
+  <!-- Header -->
+  <header class="top-header">
+    <div>
+      <div class="header-title" id="headerDistrict">Select a Location to Begin</div>
+      <div class="header-subtitle">AI-Based Flood Forecasting · LSTM + Random Forest · Indian Rainfall Data 1901–2015</div>
+    </div>
+    <div class="header-right">
+      <div class="status-badge">
+        <div class="status-dot"></div>
+        Ready
+      </div>
+      <div class="header-clock" id="liveClock"></div>
+    </div>
+  </header>
+
+  <!-- Page Body -->
+  <div class="page-body">
+
+    <!-- Welcome Banner -->
+    <div class="welcome-banner">
+      <div class="welcome-title">
+        AI-Based <span>Flood Forecasting</span><br>
+        and Rainfall Prediction System
+      </div>
+      <div class="welcome-sub">
+        Trains LSTM and Random Forest models on 110 years of Indian rainfall data (1901–2010),
+        validates predictions against 2011–2015 ground truth, auto-selects the best model,
+        and forecasts future flood risk for disaster-prone districts.
+      </div>
+      <div class="pipeline-tags">
+        <span class="pipe-tag">Train: 1901–2010</span>
+        <span class="pipe-tag">Validate: 2011–2015</span>
+        <span class="pipe-tag">LSTM Neural Net</span>
+        <span class="pipe-tag">Random Forest</span>
+        <span class="pipe-tag">Auto Best-Model</span>
+        <span class="pipe-tag">Future Forecast</span>
+        <span class="pipe-tag">IMD District Data</span>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Best Model Used</div>
+        <div class="kpi-value cyan" id="kpiBestModel">—</div>
+        <div class="kpi-sub">Auto-selected by RMSE</div>
+        <div class="kpi-icon">🤖</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">RMSE (mm)</div>
+        <div class="kpi-value" id="kpiRMSE">—</div>
+        <div class="kpi-sub">Root Mean Sq Error</div>
+        <div class="kpi-icon">📉</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">MAE (mm)</div>
+        <div class="kpi-value" id="kpiMAE">—</div>
+        <div class="kpi-sub">Mean Absolute Error</div>
+        <div class="kpi-icon">📊</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">R² Score</div>
+        <div class="kpi-value" id="kpiR2">—</div>
+        <div class="kpi-sub">Model fit quality</div>
+        <div class="kpi-icon">🎯</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Predicted Rainfall</div>
+        <div class="kpi-value cyan" id="kpiPredRain">—</div>
+        <div class="kpi-sub">Best model estimate</div>
+        <div class="kpi-icon">🌧️</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Flood Risk Level</div>
+        <div class="kpi-value green" id="kpiFloodRisk">—</div>
+        <div class="risk-meter">
+          <div class="risk-bar" id="riskBar1"></div>
+          <div class="risk-bar" id="riskBar2"></div>
+          <div class="risk-bar" id="riskBar3"></div>
+        </div>
+        <div class="kpi-icon">⚠️</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Confidence</div>
+        <div class="kpi-value cyan" id="kpiConfidence">—</div>
+        <div class="kpi-sub">Based on R² score</div>
+        <div class="kpi-icon">✅</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Data Coverage</div>
+        <div class="kpi-value" style="font-size:20px">1901–2015</div>
+        <div class="kpi-sub">114 years · IMD style</div>
+        <div class="kpi-icon">📅</div>
+      </div>
+    </div>
+
+    <!-- Placeholder (visible before prediction) -->
+    <div id="dashboardPlaceholder" class="chart-card" style="display:flex">
+      <div class="placeholder-state" style="width:100%">
+        <div class="placeholder-icon">🌊</div>
+        <div class="placeholder-text" style="font-size:16px;font-weight:600;color:var(--text-primary)">
+          Select a State & District, then click <span style="color:var(--cyan)">Run Prediction</span>
+        </div>
+        <div class="placeholder-text" style="max-width:500px;text-align:center;line-height:1.7">
+          The system will train LSTM and Random Forest models on 1901–2010 data,
+          validate against 2011–2015 actuals, and show you exactly which model
+          predicts better with interactive charts.
+        </div>
+      </div>
+    </div>
+
+    <!-- Results (hidden until prediction runs) -->
+    <div id="resultsSection" style="display:none">
+
+      <!-- ── MODEL VALIDATION ─────────────────────────────────────────────── -->
+      <div class="section-head">
+        <div class="section-head-bar"></div>
+        <div class="section-title">Model Validation (2011 – 2015)</div>
+        <span style="font-size:12px;color:var(--text-muted);margin-left:auto;font-family:'IBM Plex Mono',monospace">
+          Trained on 1901–2010 · Tested on actual 2011–2015 data
+        </span>
+      </div>
+
+      <!-- Validation + Error Comparison side by side -->
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div id="chartValidation" style="height:380px"></div>
+        </div>
+        <div class="chart-card">
+          <div id="chartComparison" style="height:380px"></div>
+        </div>
+      </div>
+
+      <!-- ── MODEL COMPARISON TABLE ────────────────────────────────────────── -->
+      <div class="section-head" style="margin-top:8px">
+        <div class="section-head-bar"></div>
+        <div class="section-title">Model Accuracy Comparison</div>
+      </div>
+
+      <div class="chart-card" style="margin-bottom:24px">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>RMSE ↓</th>
+              <th>MAE ↓</th>
+              <th>R² Score ↑</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="compareTableBody">
+            <tr><td colspan="5" style="color:var(--text-muted);text-align:center;padding:20px">
+              Run prediction to see comparison
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ── SCATTER + MONTHLY ──────────────────────────────────────────────── -->
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div id="chartScatter" style="height:360px"></div>
+        </div>
+        <div class="chart-card">
+          <div id="chartMonthly" style="height:360px"></div>
+        </div>
+      </div>
+
+      <!-- ── DISTRICT RISK HEATMAP ─────────────────────────────────────────── -->
+      <div class="section-head">
+        <div class="section-head-bar"></div>
+        <div class="section-title">District Flood Risk Overview</div>
+      </div>
+      <div class="chart-card" style="margin-bottom:24px">
+        <div id="chartHeatmap" style="height:360px"></div>
+      </div>
+
+    </div><!-- /resultsSection -->
+
+    <!-- ── FUTURE FORECAST SECTION ──────────────────────────────────────────── -->
+    <div id="forecastSection" style="display:none">
+      <div class="section-head">
+        <div class="section-head-bar" style="background:var(--purple)"></div>
+        <div class="section-title">Future Forecasting</div>
+        <span style="font-size:12px;color:var(--text-muted);margin-left:auto;font-family:'IBM Plex Mono',monospace"
+              id="forecastModelLabel">
+          Best Model
+        </span>
+      </div>
+
+      <!-- Forecast KPIs -->
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px">
+        <div class="kpi-card">
+          <div class="kpi-label">Forecast Target</div>
+          <div class="kpi-value cyan" id="forecastPredYear">—</div>
+          <div class="kpi-sub">Selected via slider</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Predicted Rainfall</div>
+          <div class="kpi-value" id="forecastPredVal">—</div>
+          <div class="kpi-sub">Target year estimate</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Flood Risk (Future)</div>
+          <div class="kpi-value green" id="forecastRiskLabel">—</div>
+          <div class="kpi-sub">Based on forecast</div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div id="chartForecast" style="height:400px"></div>
+      </div>
+    </div>
+
+  </div><!-- /page-body -->
+</div><!-- /main-content -->
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay" class="loading-overlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">
+    Training AI Models…
+    <div class="loading-steps" id="loadingStep">Initialising pipeline…</div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
